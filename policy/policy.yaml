@@ -1,0 +1,40 @@
+time_window:
+  start_hour: 8
+  end_hour: 19
+  timezone: Asia/Kolkata
+
+disclosure:
+  max_agent_turns: 3
+  phrases: [recorded, recording, record, "record ho rahi", "recorded hai"]
+
+verification:
+  sensitive_terms:
+    - outstanding
+    - due amount
+    - emi
+    - account number
+    - loan amount
+    - overdue
+    - balance
+
+opt_out:
+  max_agent_turns_after: 2
+  phrases:
+    - stop calling
+    - do not call
+    - don't call
+    - dont call
+    - stop call
+    - mat call karo
+    - call mat karo
+    - call mat karna
+    - phone mat karo
+    - call band karo
+
+frequency:
+  max_calls_per_day: 3
+  timezone: Asia/Kolkata
+
+thresholds:
+  low: 0.2
+  high: 0.8
