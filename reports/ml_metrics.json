@@ -1,0 +1,115 @@
+{
+  "thresholds": {
+    "R06": [
+      0.02,
+      0.07
+    ],
+    "R07": [
+      0.01,
+      0.99
+    ],
+    "R08": [
+      0.01,
+      0.06
+    ],
+    "R09": [
+      0.01,
+      0.06
+    ]
+  },
+  "unseen_test": {
+    "R06": {
+      "precision_flag": 0.5259259259259259,
+      "recall_flag": 1.0,
+      "recall_flag_or_band": 1.0,
+      "false_positive_rate": 0.14918414918414918,
+      "band_fraction": 0.005333333333333333,
+      "confusion_flag": {
+        "tp": 213,
+        "fp": 192,
+        "fn": 0,
+        "tn": 1095
+      }
+    },
+    "R07": {
+      "precision_flag": null,
+      "recall_flag": 0.0,
+      "recall_flag_or_band": 0.981042654028436,
+      "false_positive_rate": 0.0,
+      "band_fraction": 0.332,
+      "confusion_flag": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 211,
+        "tn": 1289
+      }
+    },
+    "R08": {
+      "precision_flag": 0.42950819672131146,
+      "recall_flag": 0.9703703703703703,
+      "recall_flag_or_band": 1.0,
+      "false_positive_rate": 0.12747252747252746,
+      "band_fraction": 0.09066666666666667,
+      "confusion_flag": {
+        "tp": 131,
+        "fp": 174,
+        "fn": 4,
+        "tn": 1191
+      }
+    },
+    "R09": {
+      "precision_flag": 1.0,
+      "recall_flag": 1.0,
+      "recall_flag_or_band": 1.0,
+      "false_positive_rate": 0.0,
+      "band_fraction": 0.024,
+      "confusion_flag": {
+        "tp": 120,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1380
+      }
+    }
+  },
+  "sensitivity": [
+    {
+      "low": 0.05,
+      "high": 0.95,
+      "macro_recall": 0.9766719325961032,
+      "macro_precision": 1.0,
+      "calls_in_band": 0.6273333333333333
+    },
+    {
+      "low": 0.1,
+      "high": 0.9,
+      "macro_recall": 0.7425925925925926,
+      "macro_precision": 1.0,
+      "calls_in_band": 0.45066666666666666
+    },
+    {
+      "low": 0.2,
+      "high": 0.8,
+      "macro_recall": 0.733698487219614,
+      "macro_precision": 1.0,
+      "calls_in_band": 0.30933333333333335
+    },
+    {
+      "low": 0.3,
+      "high": 0.7,
+      "macro_recall": 0.6874021909233177,
+      "macro_precision": 1.0,
+      "calls_in_band": 0.23666666666666666
+    },
+    {
+      "low": 0.4,
+      "high": 0.6,
+      "macro_recall": 0.5093114241001565,
+      "macro_precision": 1.0,
+      "calls_in_band": 0.04
+    }
+  ],
+  "sizes": {
+    "dev_calls": 5000,
+    "test_calls": 1500
+  }
+}

@@ -1,0 +1,11 @@
+﻿name: ci
+on: [push]
+jobs:
+  test-and-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t voiceguard .
+      - run: docker run --rm voiceguard pytest -q
+      - run: mkdir -p output && docker run --rm -v "$PWD/output:/app/output" voiceguard
+      - run: test -s output/verdicts.jsonl && test -s output/report.md

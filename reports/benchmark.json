@@ -1,0 +1,22 @@
+{
+  "calls": 100000,
+  "seconds": 543.31,
+  "calls_per_second": 184.1,
+  "latency_ms_single_call": {
+    "p50": 2.97,
+    "p95": 5.79,
+    "p99": 7.5
+  },
+  "peak_python_mem_mb": 57.4,
+  "process_rss_mb": null,
+  "share_in_uncertain_band": 0.448,
+  "environment": {
+    "python": "3.12.4",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "numpy": "2.5.5",
+    "sklearn": "1.9.1",
+    "dataset": "100000 synthetic calls, unseen template family, seed 11",
+    "gemini": "disabled"
+  }
+}
