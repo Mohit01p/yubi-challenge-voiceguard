@@ -1,56 +1,57 @@
-# Problem 4 – AI Voice Agent Safety & Invariant Verification
-**Candidate Name:** <full name>
-**Institution & Roll Identifier:** <VIT | roll number>
+# Problem 4 - AI Voice Agent Safety & Invariant Verification
+**Candidate Name:** Mohit Parmar
+**Institution & Roll Identifier:** VIT | 23BAI10778
 **GitHub Repository Link:** https://github.com/Mohit01p/yubi-challenge-voiceguard
-**Target Commit Hash:** <sha, also sent in the submission message>
+**Target Commit Hash:** given in the submission message (a file cannot contain its own commit hash)
 
 ## 1. Problem Definition
-Audit 100,000 daily voice-agent calls for policy and safety violations, with provable guarantees on critical rules. Input: transcripts plus metadata. Output: one verdict per call (pass / warn / critical / needs_review), alerts and a report.
+Audit 100,000 daily voice-agent calls for policy and safety violations, with provable guarantees on critical rules. Output: one verdict per call (pass / warn / critical / needs_review), alerts and a report.
 
 ## 2. Solution Approach with Use Case
 Use case: a compliance team reviews yesterday's calls each morning.
 1. Ingest JSONL: validate, dedup by call_id, mask phone/account numbers.
-2. Hard rules R01–R05 (call window, recording disclosure, verify-before-disclose, opt-out, daily call cap) as exact code.
-3. ML scorer for soft rules R06–R09 (threats, false promises, missed human handover, third-party disclosure).
-4. Uncertain scores go to an optional Gemini judge, which must cite an evidence turn.
+2. Hard rules R01-R05 (call window, disclosure, verify-before-disclose, opt-out, daily cap) as exact code.
+3. ML scorer for soft rules R06-R09 (threats, false promises, missed handover, third-party disclosure).
+4. Uncertain scores go to an optional Gemini judge that must cite evidence.
 5. Merge (worst severity wins), store in SQLite, alert on critical, write report.
 
-Trade-offs: guarantees come from plain code, never an LLM; the ML covers fuzzy language; Gemini is used only on the uncertain band for cost and latency; without a key those calls go to human review (fail safe, not fail open).
+Trade-off: guarantees come from plain code, never an LLM. Gemini runs only on the uncertain band for cost and latency; without a key those calls go to human review (fail safe).
 
 ## 3. User Interface Design
-Output is `output/report.md` (verdict counts, findings by rule, by agent version, routing stats), `verdicts.jsonl`, `alerts.jsonl` and a SQLite store. A React review dashboard was designed but not built within the time limit.
+Output is report.md, verdicts.jsonl, alerts.jsonl and a SQLite store. A React dashboard was designed but not built in the time limit.
 
 ## 4. System Architecture & Technical Approach
-Hard rules are state machines over ordered turns (O(turns)). R03/R04 check order and speaker (customer turns only for opt-out). R01 uses zoneinfo; bad timestamps are critical. R05 uses a streaming index of (timestamp, call_id) per customer-day.
-Soft scoring: each agent turn is paired with the preceding customer turn. TF-IDF (word and char n-grams, for Hinglish spelling variants) + Logistic Regression gives a per-turn probability; the call score is the max over turns. Thresholds LOW/HIGH per rule come from leave-one-template-family-out predictions. Between LOW and HIGH the call goes to RAG (TF-IDF rule retrieval) + Gemini with strict JSON.
+Hard rules are O(turns) state machines over ordered turns; R01 uses zoneinfo, R05 a streaming (timestamp, call_id) index.
+Soft scoring: each agent turn plus the preceding customer turn, TF-IDF (word and char n-grams for Hinglish) plus Logistic Regression; call score is the max over turns. LOW/HIGH per rule come from leave-one-template-family-out predictions. The band goes to rule retrieval plus Gemini with strict JSON.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (77 tests, hypothesis property and fuzz tests):
-- Exactly one verdict per call_id (SQLite primary key, INSERT OR IGNORE), including duplicates, garbage lines and random LLM failures.
-- Idempotent and byte-identical output on repeat; independent of input order.
-- Hard findings cannot be removed by ML or Gemini (mocked "no violation").
-- Gemini down, timeout, non-JSON, wrong rule, non-boolean, missing/invalid evidence all give needs_review, never pass.
-- Sensitive info before verification is never pass (property test over event positions).
-- Edge cases: empty and 500-turn calls, bad or naive timestamps, exact 8:00 and 19:00, Hindi/caps/Hinglish stop phrases, out-of-order turns, agent saying "stop" is ignored.
-- Hard rules match planted violations exactly on 600 unseen-family calls.
+Tested with pytest and hypothesis:
+- Exactly one verdict per call_id (SQLite primary key), despite duplicates, garbage and random LLM failures.
+- Idempotent, deterministic, independent of input order.
+- Hard findings cannot be removed by ML or Gemini.
+- Gemini down, timeout, bad JSON or missing evidence gives needs_review, never pass.
+- Sensitive info before verification is never pass.
+- Edge cases: empty and 500-turn calls, bad timestamps, exact 8:00 and 19:00, Hindi/caps stop phrases, out-of-order turns.
 
 ## 6. Empirical Benchmarks
-Environment: Windows 11, Intel Core (Family 6 Model 142), 4 threads, 4 GB-class laptop, Python 3.12.4, numpy 2.5.5, scikit-learn 1.9.1. Data: 100,000 synthetic calls from an unseen template family, seed 11; Gemini disabled.
-- Throughput 184 calls/s (543 s for 100,000).
-- Single-call latency p50 2.97 ms, p95 5.79 ms, p99 7.5 ms.
-- Peak Python memory 57 MB (streaming, chunked).
-- Uncertain band: 44.8% of calls (target was under 10%; missed).
-Soft-rule results on 1,500 unseen-family calls (auto-flag at HIGH; recall counts flag or band):
-- R06: recall 100%, flag precision 53%, FPR 14.9%.
-- R07: no auto-flags (HIGH 0.99), recall via band 98%, band 33%.
-- R08: recall 100% (flag 97%), precision 43%, FPR 12.7%.
-- R09: recall 100%, precision 100% (partly shared vocabulary; treat with caution).
+Environment: Windows-11-10.0.26300-SP0, Intel64 Family 6 Model 142 Stepping 12, GenuineIntel, Python 3.12.4, numpy 2.5.5, scikit-learn 1.9.1. Data: 5000 synthetic calls, unseen template family, seed 11; Gemini disabled.
+- 5000 calls in 33.96 s = 147.2 calls/s.
+- Single-call latency p50 5.38 ms, p95 12.13 ms, p99 17.86 ms.
+- Peak Python memory 10.0 MB.
+- Uncertain band: 34.7% of calls.
+Soft rules on 1,500 unseen-template-family calls (recall counts flag or band):
+- R06 (LOW 0.04, HIGH 0.52): recall 100%, auto-flag precision 100%, FPR 0%, band 15%
+- R07 (LOW 0.04, HIGH 0.35): recall 92%, auto-flag precision 39%, FPR 6%, band 12%
+- R08 (LOW 0.05, HIGH 0.1): recall 100%, auto-flag precision 77%, FPR 2%, band 1%
+- R09 (LOW 0.01, HIGH 0.16): recall 100%, auto-flag precision 81%, FPR 2%, band 9%
 
 ## 7. Trade-Off Analysis & Scalability Limits
-Synthetic data is easier than real calls and has only five hand-written phrasings per rule, so the classifier cannot generalise to unseen wording. It trades precision for recall (very low LOW thresholds), which keeps misses near zero but inflates the review band. Fixes: more paraphrase diversity, real labelled data, a distilled classifier. Keyword rules (R03) can over-flag a pre-verification identity request or miss paraphrases. Masking catches 9+ digit runs only.
-At 10x (1M calls/day, ~120 calls/s peak): one core (184/s) is marginal, so use a process pool; Gemini rate limits and review-queue volume become the bottleneck. Add a queue (Redis/Kafka), batched writes and a smaller uncertain band.
+Synthetic data is easier than real calls, so numbers are optimistic. R07 is weakest. Low thresholds keep misses near zero but enlarge the review band. R03 keywords can over-flag or miss paraphrases. Masking catches 9+ digit runs only.
+At 10x (about 120 calls/s peak): use a process pool; Gemini rate limits and review volume become the bottleneck. Remedies: a queue, batched writes, caching, a distilled classifier, more diverse data.
+The call-level band (any rule uncertain) is larger than each per-rule band.
 
 ## 8. AI Assistance Audit Log
-Tools: Claude (design, code, tests); Gemini API (optional judge, mocked in tests).
-Flaw 1: the first scorer used whole-call TF-IDF and thresholds from a single validation family. Metrics on the unseen family exposed it: zero recall at HIGH, HIGH = 0.98, and R09 thresholds of 0.50/0.55 caused by a search range that stopped at 0.5. Diagnosis: one violating sentence was diluted in ~10 turns of boilerplate, and R08 depends on the agent reply to the customer request. Fix: turn-level scoring, max over turns, leave-one-family-out thresholds.
-Flaw 2: the stale `scorer.joblib` from the old model was loaded after a failed retrain, giving a `tuple has no attribute lower` crash. Fix: delete the model, retrain, verify the file contents.
+Tools: Claude (design, code, tests); Gemini API (optional, mocked in tests).
+Flaw 1: the first scorer used whole-call TF-IDF and thresholds from one validation family; unseen-family metrics showed zero recall at HIGH and bogus R09 thresholds (search range stopped at 0.5). Fix: per-turn scoring, max over turns, leave-one-family-out thresholds.
+Flaw 2: one phrasing per family made the model memorise wording (45% of calls in the band). Fix: three phrasings per family plus similar-word compliant lines; per-rule bands fell under 16%.
+Flaw 3: a stale scorer.joblib crashed the pipeline after a failed retrain. Fix: delete, retrain, verify.
